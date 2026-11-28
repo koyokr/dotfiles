@@ -13,7 +13,7 @@
 [init]
 	defaultBranch = main
 [merge]
-	conflictstyle = diff3
+	conflictStyle = zdiff3
 [pull]
 	rebase = true
 [rebase]

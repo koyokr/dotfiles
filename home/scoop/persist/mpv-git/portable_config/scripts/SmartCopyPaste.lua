@@ -15,7 +15,7 @@ local o = {
 	linux_paste = 'xclip -selection clipboard -o', --paste command that will be used in Linux. OR write a different command
 	mac_copy = 'pbcopy', --copy command that will be used in MAC. OR write a different command
 	mac_paste = 'pbpaste', --paste command that will be used in MAC. OR write a different command
-	windows_copy = 'powershell', --'powershell' is for using windows powershell to copy. OR write the copy command, e.g: ' clip'
+	windows_copy = 'native', -- mpv clipboard, or a custom command that reads text from stdin
 	windows_paste = 'powershell', --'powershell' is for using windows powershell to paste. OR write the paste command
 	resume_offset = -0.65, --change to 0 so item resumes from the exact position, or decrease the value so that it gives you a little preview before loading the resume point
 	osd_messages = true, --true is for displaying osd messages when actions occur. Change to false will disable all osd messages generated from this script
@@ -328,17 +328,12 @@ function set_clipboard(text)
 		pipe:write(text)
 		pipe:close()
 	elseif o.device == 'windows' then
-		if o.windows_copy == 'powershell' then
-			local res = utils.subprocess({ args = {
-				'powershell', '-NoProfile', '-Command', string.format([[& {
-					Trap {
-						Write-Error -ErrorRecord $_
-						Exit 1
-					}
-					Add-Type -AssemblyName PresentationCore
-					[System.Windows.Clipboard]::SetText('%s')
-				}]], text)
-			} })
+		if o.windows_copy == 'native' or o.windows_copy == 'powershell' then
+			local ok, err = mp.set_property('clipboard/text', text)
+			if not ok then
+				msg.error('Clipboard copy failed: ' .. tostring(err))
+				mp.osd_message('Clipboard copy failed')
+			end
 		else
 			pipe = io.popen(o.windows_copy,'w')
 			pipe:write(text)
